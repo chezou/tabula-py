@@ -8,11 +8,13 @@ import unittest
 import uuid
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 import pandas as pd
 
 import tabula
 import tabula.errors
+from tabula.backend import SubprocessTabula
 
 
 RESOURCES_DIR = os.path.join(os.path.dirname(__file__), "resources")
@@ -73,9 +75,13 @@ class TestReadPdfTable(unittest.TestCase):
         self.assertEqual(len(df), 1)
         self.assertTrue(isinstance(df[0], pd.DataFrame))
         self.assertTrue(df[0].equals(pd.read_csv(self.expected_csv1)))
-        self.assertEqual(tabula.io._tabula_vm.encoding, "utf-8")
+        vm = tabula.io._tabula_vm
+        assert isinstance(vm, SubprocessTabula)
+        self.assertEqual(vm.encoding, "utf-8")
         tabula.read_pdf(self.pdf_path, stream=True, encoding="cp932")
-        self.assertEqual(tabula.io._tabula_vm.encoding, "cp932")
+        vm = tabula.io._tabula_vm
+        assert isinstance(vm, SubprocessTabula)
+        self.assertEqual(vm.encoding, "cp932")
 
     def test_read_pdf_into_json(self):
         expected_json = "tests/resources/data_1.json"
@@ -263,7 +269,7 @@ class TestReadPdfTable(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             tabula.read_pdf(invalid_pdf_path)
         with self.assertRaises(TypeError):
-            tabula.read_pdf(self.pdf_path, unknown_option="foo")
+            tabula.read_pdf(self.pdf_path, unknown_option="foo")  # ty: ignore[no-matching-overload]
         with self.assertRaises(ValueError):
             tabula.read_pdf(self.pdf_path, output_format="unknown")
 
@@ -292,7 +298,7 @@ class TestReadPdfTable(unittest.TestCase):
             shutil.rmtree(temp_dir)
 
         with self.assertRaises(ValueError):
-            tabula.convert_into_by_batch(None, output_format="csv")
+            tabula.convert_into_by_batch(None, output_format="csv")  # ty: ignore[invalid-argument-type]
 
     def test_convert_remote_file(self):
         with tempfile.TemporaryDirectory() as tempdir:
@@ -304,7 +310,7 @@ class TestReadPdfTable(unittest.TestCase):
         with self.assertRaises(ValueError):
             tabula.convert_into(self.pdf_path, "test.csv", output_format="dataframe")
         with self.assertRaises(ValueError):
-            tabula.convert_into(self.pdf_path, None)
+            tabula.convert_into(self.pdf_path, None)  # ty: ignore[invalid-argument-type]
         with self.assertRaises(ValueError):
             tabula.convert_into(self.pdf_path, "")
 
@@ -338,7 +344,7 @@ class TestReadPdfTable(unittest.TestCase):
         template_path = "tests/resources/data_dtype.tabula-template.json"
         template_expected_csv = "tests/resources/data_dtype_template_expected.csv"
 
-        pandas_options = {"dtype": str}
+        pandas_options: dict[str, Any] = {"dtype": str}
         self.assertTrue(
             tabula.read_pdf(
                 self.pdf_path,
@@ -359,7 +365,7 @@ class TestReadPdfTable(unittest.TestCase):
             )[0].equals(pd.read_csv(expected_csv2, **pandas_options))
         )
 
-        pandas_options = {"header": None, "dtype": str}
+        pandas_options: dict[str, Any] = {"header": None, "dtype": str}
         dfs = tabula.read_pdf(
             pdf_path, multiple_tables=True, pandas_options=pandas_options.copy()
         )
