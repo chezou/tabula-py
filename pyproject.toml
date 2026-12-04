@@ -41,7 +41,7 @@ jpype = ["jpype1"]
 dev = [
   "pytest",
   "ruff",
-  "ty",
+  "ty>=1.1,<2",
   "Flake8-pyproject",
 ]
 test = ["pytest"]
@@ -83,7 +83,8 @@ include = ["tests/**"]
 # `output_format`, so tests indexing its result can't be narrowed statically.
 [tool.ty.overrides.rules]
 invalid-argument-type = "ignore"
-unresolved-attribute = "ignore"
+missing-attribute = "ignore"
+missing-union-attribute = "ignore"
 no-matching-overload = "ignore"
 unknown-argument = "ignore"
 

@@ -44,33 +44,38 @@ class TestReadPdfTable(unittest.TestCase):
 
     def setUp(self):
         self.uri = f"{self.base_url}/12s0324.pdf"
+        self.local_remote_pdf_path = os.path.join(RESOURCES_DIR, "12s0324.pdf")
         self.pdf_path = "tests/resources/data.pdf"
         self.expected_csv1 = "tests/resources/data_1.csv"
 
     def test_read_pdf(self):
         df = tabula.read_pdf(self.pdf_path, stream=True)
-        self.assertTrue(len(df), 1)
+        self.assertEqual(len(df), 1)
         self.assertTrue(isinstance(df[0], pd.DataFrame))
         self.assertTrue(df[0].equals(pd.read_csv(self.expected_csv1)))
 
     def test_read_remote_pdf(self):
         df = tabula.read_pdf(self.uri)
-        self.assertTrue(len(df), 1)
-        self.assertTrue(isinstance(df[0], pd.DataFrame))
+        expected = tabula.read_pdf(self.local_remote_pdf_path)
+        self.assertEqual(len(df), len(expected))
+        for actual_df, expected_df in zip(df, expected):
+            self.assertTrue(actual_df.equals(expected_df))
 
     def test_read_remote_pdf_with_custom_user_agent(self):
         df = tabula.read_pdf(self.uri, user_agent="Mozilla/5.0", stream=True)
-        self.assertTrue(len(df), 1)
-        self.assertTrue(isinstance(df[0], pd.DataFrame))
+        expected = tabula.read_pdf(self.local_remote_pdf_path, stream=True)
+        self.assertEqual(len(df), len(expected))
+        for actual_df, expected_df in zip(df, expected):
+            self.assertTrue(actual_df.equals(expected_df))
 
     def test_read_pdf_with_force_subprocess(self):
         df = tabula.read_pdf(self.pdf_path, stream=True, force_subprocess=True)
-        self.assertTrue(len(df), 1)
+        self.assertEqual(len(df), 1)
         self.assertTrue(isinstance(df[0], pd.DataFrame))
         self.assertTrue(df[0].equals(pd.read_csv(self.expected_csv1)))
-        self.assertTrue(tabula.io._tabula_vm.encoding, "utf-8")
+        self.assertEqual(tabula.io._tabula_vm.encoding, "utf-8")
         tabula.read_pdf(self.pdf_path, stream=True, encoding="cp932")
-        self.assertTrue(tabula.io._tabula_vm.encoding, "cp932")
+        self.assertEqual(tabula.io._tabula_vm.encoding, "cp932")
 
     def test_read_pdf_into_json(self):
         expected_json = "tests/resources/data_1.json"
@@ -142,7 +147,7 @@ class TestReadPdfTable(unittest.TestCase):
     def test_read_pdf_file_like_obj(self):
         with open(self.pdf_path, "rb") as f:
             df = tabula.read_pdf(f, stream=True)
-            self.assertTrue(len(df), 1)
+            self.assertEqual(len(df), 1)
             self.assertTrue(isinstance(df[0], pd.DataFrame))
             self.assertTrue(df[0].equals(pd.read_csv(self.expected_csv1)))
 
@@ -150,7 +155,7 @@ class TestReadPdfTable(unittest.TestCase):
         from pathlib import Path
 
         df = tabula.read_pdf(Path(self.pdf_path), stream=True)
-        self.assertTrue(len(df), 1)
+        self.assertEqual(len(df), 1)
         self.assertTrue(isinstance(df[0], pd.DataFrame))
         self.assertTrue(df[0].equals(pd.read_csv(self.expected_csv1)))
 
