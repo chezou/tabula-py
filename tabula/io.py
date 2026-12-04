@@ -31,11 +31,12 @@ from typing import (
     Dict,
     Iterable,
     List,
+    Literal,
     Optional,
     Sequence,
     Tuple,
     Union,
-    cast,
+    overload,
 )
 
 import numpy as np
@@ -96,6 +97,63 @@ def _run(
     return _tabula_vm.call_tabula_java(options, path)
 
 
+@overload
+def read_pdf(
+    input_path: FileLikeObj,
+    output_format: Literal["json", "JSON"],
+    encoding: str = "utf-8",
+    java_options: Optional[List[str]] = None,
+    pandas_options: Optional[Dict[str, Any]] = None,
+    multiple_tables: bool = True,
+    user_agent: Optional[str] = None,
+    use_raw_url: bool = False,
+    pages: Optional[Union[str, int, Iterable[int]]] = None,
+    guess: bool = True,
+    area: Optional[Union[Iterable[float], Iterable[Iterable[float]]]] = None,
+    relative_area: bool = False,
+    lattice: bool = False,
+    stream: bool = False,
+    password: Optional[str] = None,
+    silent: Optional[bool] = None,
+    columns: Optional[Sequence[float]] = None,
+    relative_columns: bool = False,
+    format: Optional[str] = None,
+    batch: Optional[str] = None,
+    output_path: Optional[str] = None,
+    force_subprocess: bool = False,
+    options: str = "",
+) -> List[Dict[str, Any]]: ...
+
+
+@overload
+def read_pdf(
+    input_path: FileLikeObj,
+    output_format: Optional[Literal["dataframe", "DataFrame"]] = None,
+    encoding: str = "utf-8",
+    java_options: Optional[List[str]] = None,
+    pandas_options: Optional[Dict[str, Any]] = None,
+    multiple_tables: bool = True,
+    user_agent: Optional[str] = None,
+    use_raw_url: bool = False,
+    pages: Optional[Union[str, int, Iterable[int]]] = None,
+    guess: bool = True,
+    area: Optional[Union[Iterable[float], Iterable[Iterable[float]]]] = None,
+    relative_area: bool = False,
+    lattice: bool = False,
+    stream: bool = False,
+    password: Optional[str] = None,
+    silent: Optional[bool] = None,
+    columns: Optional[Sequence[float]] = None,
+    relative_columns: bool = False,
+    format: Optional[str] = None,
+    batch: Optional[str] = None,
+    output_path: Optional[str] = None,
+    force_subprocess: bool = False,
+    options: str = "",
+) -> List[pd.DataFrame]: ...
+
+
+@overload
 def read_pdf(
     input_path: FileLikeObj,
     output_format: Optional[str] = None,
@@ -120,7 +178,34 @@ def read_pdf(
     output_path: Optional[str] = None,
     force_subprocess: bool = False,
     options: str = "",
-) -> Union[List[pd.DataFrame], Dict[str, Any]]:
+) -> Union[List[pd.DataFrame], List[Dict[str, Any]]]: ...
+
+
+def read_pdf(
+    input_path: FileLikeObj,
+    output_format: Optional[str] = None,
+    encoding: str = "utf-8",
+    java_options: Optional[List[str]] = None,
+    pandas_options: Optional[Dict[str, Any]] = None,
+    multiple_tables: bool = True,
+    user_agent: Optional[str] = None,
+    use_raw_url: bool = False,
+    pages: Optional[Union[str, int, Iterable[int]]] = None,
+    guess: bool = True,
+    area: Optional[Union[Iterable[float], Iterable[Iterable[float]]]] = None,
+    relative_area: bool = False,
+    lattice: bool = False,
+    stream: bool = False,
+    password: Optional[str] = None,
+    silent: Optional[bool] = None,
+    columns: Optional[Sequence[float]] = None,
+    relative_columns: bool = False,
+    format: Optional[str] = None,
+    batch: Optional[str] = None,
+    output_path: Optional[str] = None,
+    force_subprocess: bool = False,
+    options: str = "",
+) -> Union[List[pd.DataFrame], List[Dict[str, Any]]]:
     """Read tables in PDF.
 
     Args:
@@ -230,7 +315,7 @@ def read_pdf(
             Raw option string for tabula-java.
 
     Returns:
-        list of DataFrames or dict.
+        list of DataFrames, or list of dicts if ``output_format="json"``.
 
     Raises:
         FileNotFoundError:
@@ -688,10 +773,7 @@ def read_pdf_with_template(
                 **asdict(_force_option.merge(option)),
             )
 
-            if isinstance(_df, list):
-                dataframes.extend(_df)
-            else:
-                dataframes.append(cast(pd.DataFrame, _df))
+            dataframes.extend(_df)
     finally:
         if temporary:
             os.unlink(path)
