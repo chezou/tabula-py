@@ -12,8 +12,7 @@ JPYPE_PYTHON_VERSION = "3.14"
 def lint(session):
     lint_tools = [
         "ruff",
-        # ty is pre-1.0 and its diagnostics change between releases
-        "ty==0.0.99",
+        "ty>=1.1,<2",
         "Flake8-pyproject",
         # Required for ty to resolve imports in noxfile.py
         "nox",
